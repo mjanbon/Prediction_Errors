@@ -61,6 +61,9 @@ baselineSamples = 1:5;
 % This keeps the CMI output aligned to real electrodes only.
 dropNaNChannels = true;
 
+% Match the CoI analysis: use only the first 15 electrodes.
+maxChannelsToAnalyse = 15;
+
 % Conditions with fewer than this many trials are discarded before CMI.
 minTrialsPerCondition = 5;
 
@@ -68,7 +71,7 @@ minTrialsPerCondition = 5;
 % For each permutation, surprise labels are shuffled only within each
 % conditioning level, e.g. within each number_of_preceding_standards bin.
 % Set to 0 for a quick no-permutation run.
-nPerm = 0;
+nPerm = 500;
 permAlpha = 0.05;
 % Maximum-statistic FWER family, independently within each recording entry:
 % 'time' = across time within each electrode (similar scope to the MI code).
@@ -139,6 +142,7 @@ CMI_stat.permutationCorrection = 'maximumStatistic';
 CMI_stat.correctionScope = correctionScope;
 CMI_stat.flyToAnalyse = flyToAnalyse;
 CMI_stat.estimatorType = estimatorType;
+CMI_stat.maxChannelsToAnalyse = maxChannelsToAnalyse;
 CMI_stat.measure = 'I(response ; surprise | number_of_preceding_standards)';
 
 if conditionOnColour
@@ -159,6 +163,11 @@ for flyInd = flyIndsToAnalyse
     % Datas is channels x timepoints x trials.
     % CMI is calculated independently for every channel and timepoint.
     data = double(jitterERP(flyInd).Datas);
+    if size(data,1) < maxChannelsToAnalyse
+        error('JitterERP entry %d has only %d channels; 15 are required.', ...
+            flyInd,size(data,1));
+    end
+    data = data(1:maxChannelsToAnalyse,:,:);
     originalChannelNumbers = 1:size(data,1);
 
     if dropNaNChannels

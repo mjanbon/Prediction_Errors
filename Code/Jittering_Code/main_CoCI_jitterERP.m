@@ -31,7 +31,7 @@ if nargin < 2 || isempty(outputDir)
 end
 if nargin < 3 || isempty(flyInd), flyInd = 1; end
 if nargin < 4 || isempty(electrodePair), electrodePair = [1 2]; end
-if nargin < 5 || isempty(nPerm), nPerm = 0; end       % set >0 for a null distribution
+if nargin < 5 || isempty(nPerm), nPerm = 100; end
 
 % USING_HPC = 0: local files relative to this repository.
 % USING_HPC = 1: Cambridge paths.
@@ -107,9 +107,13 @@ result.trialSelection = 'all';
 result.conditioning = 'number_of_preceding_standards + physical_stimulus_colour';
 result.nTrialsUsed = size(X,1);
 result.nPerm = nPerm;
+result.permAlpha = 0.05;
+result.permutationCorrection = 'maximumStatistic';
+result.correctionScope = 'timeTime';
 
 % Optional simple null: shuffle surprise within each conditioning bin.
 if nPerm > 0
+    rng(100000*flyInd + 100*electrodePair(1) + electrodePair(2),'twister');
     result.CoCI_perm = nan(size(result.CoCI,1),size(result.CoCI,2),nPerm,'single');
     for p = 1:nPerm
         Qperm = Q;
@@ -120,6 +124,15 @@ if nPerm > 0
         result.CoCI_perm(:,:,p) = single(compute_CoCI_timecourse_simple( ...
             X,Y,Qperm,C,minTrialsPerCondition));
     end
+    result.permutationStats = coci_max_statistic_test( ...
+        result.CoCI,result.CoCI_perm,result.permAlpha);
+    result.pValues = result.permutationStats.pValuesFWER;
+    result.sigMask = result.permutationStats.sigMaskFWER;
+else
+    result.CoCI_perm = [];
+    result.pValues = [];
+    result.sigMask = [];
+    result.permutationStats = [];
 end
 
 save(fullfile(outputDir, sprintf('CoCI_%s_%s_%s_E%d_E%d.mat', ...

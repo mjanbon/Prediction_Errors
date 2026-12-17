@@ -21,9 +21,9 @@ end
 S = load(jitterERPFile,'jitterERP');
 nEntries = numel(S.jitterERP);
 nChannelsPerEntry = arrayfun(@(x) size(x.Datas,1), S.jitterERP);
-nChannels = nChannelsPerEntry(1);
-if any(nChannelsPerEntry ~= nChannels)
-    error('All jitterERP entries must have the same channel count. Found: %s', ...
+nChannels = 15;  % Analyse only E1-E15, matching the original CoI analysis.
+if any(nChannelsPerEntry < nChannels)
+    error('Every jitterERP entry must contain at least 15 channels. Found: %s', ...
         mat2str(nChannelsPerEntry));
 end
 nTasks = nEntries * nChannels * nChannels;

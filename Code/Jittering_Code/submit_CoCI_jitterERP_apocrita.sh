@@ -10,12 +10,23 @@
 #   sbatch submit_CoCI_jitterERP_apocrita.sh
 #
 # Current array size: 7 jitterERP entries x 15 electrodes x 15 electrodes.
-# The MATLAB entry point checks the actual dimensions and exits safely if
-# the uploaded file has fewer tasks.
+# The task entry point deliberately analyses only E1-E15, even if the data
+# file contains additional channels.
 
 module load matlab
 
-CODE_DIR="/data/SBBS-PIDProject/Maxime/Prediction_Errors/CoI-pipeline/Code/Jittering_Code"
-N_PERM=0
+CODE_DIR="${SLURM_SUBMIT_DIR}/Code/Jittering_Code"
+if [ ! -f "${CODE_DIR}/main_CoCI_jitterERP_task.m" ]; then
+    if [ -f "${SLURM_SUBMIT_DIR}/main_CoCI_jitterERP_task.m" ]; then
+        CODE_DIR="${SLURM_SUBMIT_DIR}"
+    else
+        echo "ERROR: MATLAB code not found in ${SLURM_SUBMIT_DIR}/Code/Jittering_Code or ${SLURM_SUBMIT_DIR}" >&2
+        exit 2
+    fi
+fi
 
-matlab -nodisplay -nosplash -r "addpath('${CODE_DIR}'); main_CoCI_jitterERP_task(${SLURM_ARRAY_TASK_ID},2,${N_PERM}); quit"
+N_PERM=100
+export MCR_CACHE_ROOT="/tmp/matlab_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+mkdir -p "${MCR_CACHE_ROOT}"
+
+matlab -singleCompThread -batch "addpath('${CODE_DIR}'); main_CoCI_jitterERP_task(${SLURM_ARRAY_TASK_ID},2,${N_PERM});"
